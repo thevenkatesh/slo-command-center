@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - packages/crossplane-prereqs.yaml
+  - rbac/provider-kubernetes-rbac.yaml
+  - rbac/providerconfig-in-cluster.yaml
+  - apis/xrd-sre-command-center.yaml
+  - compositions/composition-kubernetes.yaml
+

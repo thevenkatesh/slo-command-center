@@ -1,0 +1,15 @@
+apiVersion: platform.sre.dev/v1alpha1
+kind: SRECommandCenter
+metadata:
+  name: demo-command-center
+  namespace: default
+spec:
+  parameters:
+    namespace: sre-command-center-demo
+    image: ghcr.io/example/slo-command-center:0.1.0
+    replicas: 2
+    servicePort: 8010
+    storageSize: 2Gi
+    environment: demo
+    team: platform-sre
+

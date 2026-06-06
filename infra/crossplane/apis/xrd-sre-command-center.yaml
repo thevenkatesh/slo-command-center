@@ -1,0 +1,67 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: CompositeResourceDefinition
+metadata:
+  name: xsrecommandcenters.platform.sre.dev
+spec:
+  group: platform.sre.dev
+  names:
+    kind: XSRECommandCenter
+    plural: xsrecommandcenters
+  claimNames:
+    kind: SRECommandCenter
+    plural: srecommandcenters
+  defaultCompositionRef:
+    name: sre-command-center.kubernetes.platform.sre.dev
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                parameters:
+                  type: object
+                  properties:
+                    namespace:
+                      type: string
+                      default: sre-command-center
+                      description: Namespace where the application workload runs.
+                    image:
+                      type: string
+                      default: ghcr.io/example/slo-command-center:0.1.0
+                      description: Container image for the command center API.
+                    replicas:
+                      type: integer
+                      default: 2
+                      minimum: 1
+                      maximum: 10
+                    servicePort:
+                      type: integer
+                      default: 8010
+                      description: ClusterIP service port exposed to callers. The container listens on 8010.
+                      minimum: 1
+                      maximum: 65535
+                    storageSize:
+                      type: string
+                      default: 2Gi
+                      description: Persistent volume size for SQLite state.
+                    environment:
+                      type: string
+                      default: prod
+                    team:
+                      type: string
+                      default: platform-sre
+                  required:
+                    - image
+              required:
+                - parameters
+            status:
+              type: object
+              properties:
+                endpoint:
+                  type: string
+                  description: Internal service endpoint for the dashboard.

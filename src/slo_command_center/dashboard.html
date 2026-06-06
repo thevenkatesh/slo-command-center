@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SLO Command Center</title>
+  <style>
+    :root {
+      --bg: #0a0f1a;
+      --panel: #121b2f;
+      --panel-alt: #16223b;
+      --text: #eff4ff;
+      --muted: #8ea4c8;
+      --accent: #61d2ff;
+      --critical: #ff6b6b;
+      --high: #ff9f43;
+      --medium: #ffd166;
+      --healthy: #2ecc71;
+      --border: rgba(151, 170, 205, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(97, 210, 255, 0.18), transparent 28%),
+        linear-gradient(180deg, #09111f 0%, #0b1220 100%);
+      color: var(--text);
+    }
+
+    header {
+      padding: 32px 24px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8, 12, 22, 0.72);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 4vw, 3rem);
+      letter-spacing: -0.03em;
+    }
+
+    p, button, td, th, span, strong { font-size: 0.95rem; }
+
+    .subhead {
+      margin: 0;
+      color: var(--muted);
+      max-width: 780px;
+    }
+
+    .actions {
+      margin-top: 18px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #1b2a47, #12203a);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: rgba(97, 210, 255, 0.5);
+    }
+
+    main {
+      padding: 24px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(22, 34, 59, 0.95), rgba(15, 23, 42, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    .eyebrow {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.72rem;
+    }
+
+    .metric {
+      font-size: 2rem;
+      margin-top: 6px;
+      font-weight: 700;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+    }
+
+    .incident {
+      border-left: 4px solid var(--critical);
+      padding-left: 14px;
+      margin-bottom: 14px;
+    }
+
+    .incident.high { border-left-color: var(--high); }
+    .incident.medium, .incident.warning { border-left-color: var(--medium); }
+    .incident.normal, .incident.healthy { border-left-color: var(--healthy); }
+
+    .service-list {
+      display: grid;
+      gap: 16px;
+    }
+
+    .service-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .pill.critical { color: var(--critical); }
+    .pill.high { color: var(--high); }
+    .pill.medium, .pill.warning { color: var(--medium); }
+    .pill.normal, .pill.healthy { color: var(--healthy); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .footer {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 720px) {
+      main { padding: 16px; }
+      header { padding: 24px 16px 18px; }
+      .service-header { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SLO Command Center</h1>
+    <p class="subhead">A lightweight reliability control plane that tracks SLO burn rate, deployment regressions, and incident response posture.</p>
+    <div class="actions">
+      <button id="load-demo">Load Demo Scenario</button>
+      <button id="refresh">Evaluate Now</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid" id="summary-cards"></section>
+
+    <section class="card">
+      <h2 class="section-title">Open Incidents</h2>
+      <div id="incidents"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Service Reports</h2>
+      <div class="service-list" id="services"></div>
+      <div class="footer" id="generated-at"></div>
+    </section>
+  </main>
+
+  <script>
+    async function postJson(url, body = {}) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      return response.json();
+    }
+
+    async function getJson(url) {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      return response.json();
+    }
+
+    function severityClass(value) {
+      return (value || "normal").toLowerCase();
+    }
+
+    function renderSummary(summary) {
+      const cards = [
+        ["Services", summary.service_count],
+        ["Open Incidents", summary.open_incidents],
+        ["Critical", summary.critical_incidents],
+        ["Healthy", summary.healthy_services]
+      ];
+      document.getElementById("summary-cards").innerHTML = cards.map(([label, value]) => `
+        <article class="card">
+          <div class="eyebrow">${label}</div>
+          <div class="metric">${value}</div>
+        </article>
+      `).join("");
+    }
+
+    function renderIncidents(incidents) {
+      const container = document.getElementById("incidents");
+      if (!incidents.length) {
+        container.innerHTML = `<p class="muted">No active incidents.</p>`;
+        return;
+      }
+      container.innerHTML = incidents.map((incident) => `
+        <article class="incident ${severityClass(incident.severity)}">
+          <div class="service-header">
+            <strong>${incident.service_name}</strong>
+            <span class="pill ${severityClass(incident.severity)}">${incident.severity}</span>
+          </div>
+          <p>${incident.summary}</p>
+          <p class="muted">${incident.suspected_cause}</p>
+          <p class="mono">Objectives: ${incident.objectives.join(", ")}</p>
+        </article>
+      `).join("");
+    }
+
+    function objectiveTable(objectives) {
+      return objectives.map((objective) => `
+        <table>
+          <thead>
+            <tr>
+              <th>${objective.objective}</th>
+              <th>Target</th>
+              <th>Current SLI</th>
+              <th>Burn</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${objective.windows.map((window) => `
+              <tr>
+                <td>${window.window_minutes}m</td>
+                <td>${(objective.target * 100).toFixed(1)}%</td>
+                <td>${(window.sli * 100).toFixed(2)}%</td>
+                <td>${window.burn_rate.toFixed(2)}x</td>
+                <td><span class="pill ${severityClass(window.status)}">${window.status}</span></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `).join("");
+    }
+
+    function renderServices(reports) {
+      const container = document.getElementById("services");
+      container.innerHTML = reports.map((report) => `
+        <article class="card">
+          <div class="service-header">
+            <div>
+              <strong>${report.service.display_name}</strong>
+              <div class="muted">${report.service.team} · ${report.service.tier}</div>
+            </div>
+            <span class="pill ${severityClass(report.severity)}">${report.severity}</span>
+          </div>
+          <p>${report.suspected_cause}</p>
+          <p class="muted">${report.symptoms.join(" ")}</p>
+          <p class="mono">Traffic ${report.traffic_rps.toFixed(1)} rps · Saturation ${(report.saturation * 100).toFixed(0)}%</p>
+          ${report.recent_deployment_version ? `<p class="mono">Recent deploy ${report.recent_deployment_version} at ${report.recent_deployment_started_at}</p>` : ""}
+          ${objectiveTable(report.objectives)}
+          <p><strong>Runbook:</strong> ${report.recommended_actions.join(" ")}</p>
+        </article>
+      `).join("");
+    }
+
+    async function refreshOverview() {
+      const data = await getJson("/api/overview");
+      renderSummary(data.summary);
+      renderIncidents(data.incidents);
+      renderServices(data.reports);
+      document.getElementById("generated-at").textContent = `Last evaluation: ${data.generated_at}`;
+    }
+
+    document.getElementById("load-demo").addEventListener("click", async () => {
+      await postJson("/api/demo/load");
+      await refreshOverview();
+    });
+
+    document.getElementById("refresh").addEventListener("click", async () => {
+      await postJson("/api/evaluate");
+      await refreshOverview();
+    });
+
+    refreshOverview().catch((error) => {
+      document.getElementById("services").innerHTML = `<p class="muted">${error.message}</p>`;
+    });
+  </script>
+</body>
+</html>
+
